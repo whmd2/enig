@@ -1,0 +1,132 @@
+<html>
+<head>
+    <title>Enigma</title>
+    <link rel="stylesheet" type="text/css" href="styles.css">
+</head>
+<body>
+    <h1>Enigma Machine</h1>
+    <nav class="top-nav" align="center">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="other.html">Other</a>
+    </nav>
+    <nav align="center">
+        <h2>Enigma Machine Simulator</h2>
+        <p>(Not fully done)</p>
+    <div class="parent">
+<div class="div1">
+<p>Rotor Positions (A–Z)</p>
+<input id="r1" maxlength="1" value="A"><br>
+<input id="r2" maxlength="1" value="A"><br>
+<input id="r3" maxlength="1" value="A">
+
+<p>Ring Settings (1–26)</p>
+<input id="ring1" type="number" min="1" max="26" value="1">
+<input id="ring2" type="number" min="1" max="26" value="1">
+<input id="ring3" type="number" min="1" max="26" value="1">
+</div>
+
+<div class="div4">
+<p>Plugboard (e.g. AB CD EF)</p>
+<input id="plugboard" style="width:300px">
+</div> 
+
+<div class="div2">
+<p>Input</p>
+<textarea id="input"></textarea>
+<br>
+<br>
+<button onclick="encrypt()">Encrypt / Decrypt</button>
+</div>
+
+<div class="div3">
+<p>Output</p>
+<textarea id="output" readonly></textarea>
+</div>
+</div>
+</nav>
+<script>
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+// Rotor wirings (Enigma I)
+const rotors = [
+  { wiring:"EKMFLGDQVZNTOWYHXUSPAIBRCJ", notch:"Q" }, // I
+  { wiring:"AJDKSIRUXBLHWTMCQGZNPYFVOE", notch:"E" }, // II
+  { wiring:"BDFHJLCPRTXVZNYEIWGAKMUSQO", notch:"V" }  // III
+];
+
+// Reflector B
+const reflector = "YRUHQSLDPXNGOKMIEBFZCWVJAT";
+
+function plugboardSwap(c, map) {
+  return map[c] || c;
+}
+
+function rotate(pos) {
+  return (pos + 1) % 26;
+}
+
+function encrypt() {
+  let text = document.getElementById("input").value.toUpperCase().replace(/[^A-Z]/g,"");
+
+  let pos = [
+    alphabet.indexOf(document.getElementById("r1").value.toUpperCase()),
+    alphabet.indexOf(document.getElementById("r2").value.toUpperCase()),
+    alphabet.indexOf(document.getElementById("r3").value.toUpperCase())
+  ];
+
+  let ring = [
+    document.getElementById("ring1").value - 1,
+    document.getElementById("ring2").value - 1,
+    document.getElementById("ring3").value - 1
+  ];
+
+  let plugPairs = document.getElementById("plugboard").value.toUpperCase().split(" ");
+  let plugMap = {};
+  plugPairs.forEach(p=>{
+    if(p.length===2){
+      plugMap[p[0]] = p[1];
+      plugMap[p[1]] = p[0];
+    }
+  });
+
+  let result = "";
+
+  for(let char of text){
+
+    // --- Double stepping ---
+    if(alphabet[pos[1]] === rotors[1].notch) pos[0] = rotate(pos[0]);
+    if(alphabet[pos[2]] === rotors[2].notch) pos[1] = rotate(pos[1]);
+    pos[2] = rotate(pos[2]);
+
+    let c = plugboardSwap(char, plugMap);
+    let idx = alphabet.indexOf(c);
+
+    // Forward through rotors
+    for(let i=2;i>=0;i--){
+      idx = (idx + pos[i] - ring[i] + 26) % 26;
+      idx = alphabet.indexOf(rotors[i].wiring[idx]);
+      idx = (idx - pos[i] + ring[i] + 26) % 26;
+    }
+
+    // Reflector
+    idx = alphabet.indexOf(reflector[idx]);
+
+    // Backward through rotors
+    for(let i=0;i<3;i++){
+      idx = (idx + pos[i] - ring[i] + 26) % 26;
+      idx = rotors[i].wiring.indexOf(alphabet[idx]);
+      idx = (idx - pos[i] + ring[i] + 26) % 26;
+    }
+
+    c = plugboardSwap(alphabet[idx], plugMap);
+    result += c;
+  }
+
+  document.getElementById("output").value = result;
+}
+</script>
+
+
+</body>
+</html>
